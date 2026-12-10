@@ -2,166 +2,167 @@
 
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
-const { NotesStore, searchNotes } = require('./notes-store');
-const { buildPdfHtml } = require('./pdf-template');
+const { pathToFileURL } = require('node:url');
+const { app, BrowserWindow, nativeTheme, net, protocol, screen, shell } = require('electron');
+const { NotesStore } = require('./notes-store');
+const { SettingsStore } = require('./settings-store');
+const { registerIpcHandlers } = require('./ipc-handlers');
+const { buildMenu } = require('./menu');
+
+const ASSET_SCHEME = 'notes-asset';
+const ICON_PATH = path.join(__dirname, '..', '..', 'build', 'icon.png');
 
 // Permite arrancar con una carpeta de datos distinta (útil para pruebas y demos).
 if (process.env.NOTES_USER_DATA) {
   app.setPath('userData', path.resolve(process.env.NOTES_USER_DATA));
 }
 
-let mainWindow = null;
-let store = null;
+app.setName('Electron Notes');
+
+// Protocolo propio para mostrar las imágenes de las notas en el renderer sin
+// darle acceso a file:// (ver registerAssetProtocol). Debe declararse antes de "ready".
+protocol.registerSchemesAsPrivileged([
+  { scheme: ASSET_SCHEME, privileges: { standard: true, secure: true } },
+]);
+
+const context = {
+  mainWindow: null,
+  store: null,
+  settings: null,
+};
+
+function registerAssetProtocol() {
+  // notes-asset://local/<nombre> -> notes/assets/<nombre>
+  // Solo se sirven nombres generados por la app, nunca rutas arbitrarias.
+  protocol.handle(ASSET_SCHEME, (request) => {
+    const name = decodeURIComponent(new URL(request.url).pathname.replace(/^\//, ''));
+    if (!NotesStore.isValidAssetName(name)) {
+      return new Response('Not found', { status: 404 });
+    }
+    return net.fetch(pathToFileURL(context.store.assetPath(name)).toString());
+  });
+}
+
+function sendToRenderer(channel, ...args) {
+  const win = context.mainWindow;
+  if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
+}
+
+/** Recupera tamaño y posición de la última sesión si siguen cabiendo en pantalla. */
+function restoredBounds() {
+  const saved = context.settings.get().windowBounds;
+  if (!saved) return { width: 1240, height: 800 };
+  const area = screen.getDisplayMatching(saved).workArea;
+  const visible =
+    saved.x < area.x + area.width - 100 &&
+    saved.y < area.y + area.height - 100 &&
+    saved.x + saved.width > area.x + 100 &&
+    saved.y >= area.y - 10;
+  return visible ? saved : { width: saved.width, height: saved.height };
+}
 
 function createWindow() {
-  mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 780,
-    minWidth: 760,
-    minHeight: 480,
+  const win = new BrowserWindow({
+    ...restoredBounds(),
+    minWidth: 820,
+    minHeight: 520,
     title: 'Electron Notes',
-    backgroundColor: '#1e1f24',
+    icon: ICON_PATH,
     show: false,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1b1c21' : '#f7f7f5',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    trafficLightPosition: { x: 16, y: 18 },
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'preload.js'),
       // El renderer no tiene acceso a Node: solo a la API que expone el preload.
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: true,
     },
   });
+  context.mainWindow = win;
 
-  mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  win.once('ready-to-show', () => win.show());
+
+  // Guardamos tamaño y posición al cerrar para restaurarlos la próxima vez.
+  win.on('close', () => {
+    if (!win.isMaximized() && !win.isFullScreen()) {
+      context.settings.set({ windowBounds: win.getBounds() });
+    }
+  });
+  win.on('closed', () => {
+    context.mainWindow = null;
+  });
 
   // Los enlaces de las notas se abren en el navegador del sistema, nunca dentro de la app.
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+  win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (url !== mainWindow.webContents.getURL()) {
+  win.webContents.on('will-navigate', (event, url) => {
+    if (url !== win.webContents.getURL()) {
       event.preventDefault();
       if (/^https?:\/\//.test(url)) shell.openExternal(url);
     }
   });
 }
 
-function sendToRenderer(channel) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send(channel);
-  }
-}
-
-function buildMenu() {
-  const isMac = process.platform === 'darwin';
-  const template = [
-    ...(isMac ? [{ role: 'appMenu' }] : []),
-    {
-      label: 'Archivo',
-      submenu: [
-        { label: 'Nueva nota', accelerator: 'CmdOrCtrl+N', click: () => sendToRenderer('menu:new-note') },
-        { label: 'Exportar a PDF…', accelerator: 'CmdOrCtrl+P', click: () => sendToRenderer('menu:export-pdf') },
-        { type: 'separator' },
-        { label: 'Abrir carpeta de notas', click: () => shell.openPath(store.directory) },
-        { type: 'separator' },
-        isMac ? { role: 'close', label: 'Cerrar' } : { role: 'quit', label: 'Salir' },
-      ],
-    },
-    {
-      label: 'Editar',
-      submenu: [
-        { role: 'undo', label: 'Deshacer' },
-        { role: 'redo', label: 'Rehacer' },
-        { type: 'separator' },
-        { role: 'cut', label: 'Cortar' },
-        { role: 'copy', label: 'Copiar' },
-        { role: 'paste', label: 'Pegar' },
-        { role: 'selectAll', label: 'Seleccionar todo' },
-        { type: 'separator' },
-        { label: 'Buscar', accelerator: 'CmdOrCtrl+F', click: () => sendToRenderer('menu:focus-search') },
-      ],
-    },
-    {
-      label: 'Ver',
-      submenu: [
-        { label: 'Cambiar vista (editor / dividida / vista previa)', accelerator: 'CmdOrCtrl+E', click: () => sendToRenderer('menu:toggle-view') },
-        { type: 'separator' },
-        { role: 'zoomIn', label: 'Ampliar' },
-        { role: 'zoomOut', label: 'Reducir' },
-        { role: 'resetZoom', label: 'Tamaño original' },
-        { type: 'separator' },
-        { role: 'toggleDevTools', label: 'Herramientas de desarrollo' },
-      ],
-    },
-  ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
-}
-
-async function exportPdf(id) {
-  const note = await store.read(id);
-  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-    title: 'Exportar nota a PDF',
-    defaultPath: `${note.title.replace(/[\\/:*?"<>|]/g, '_')}.pdf`,
-    filters: [{ name: 'PDF', extensions: ['pdf'] }],
-  });
-  if (canceled || !filePath) return { canceled: true };
-
-  // Ventana invisible sin JavaScript: solo sirve para maquetar el HTML e imprimirlo.
-  const printWindow = new BrowserWindow({
-    show: false,
-    webPreferences: { javascript: false, sandbox: true },
-  });
+/**
+ * La versión 1.0 guardaba los datos en la carpeta "electron-notes-app". Desde la
+ * 1.1 la app se llama "Electron Notes": si existen datos antiguos y aún no hay
+ * nuevos, los copiamos para que nadie pierda sus notas al actualizar.
+ */
+async function migrateLegacyData() {
+  if (process.env.NOTES_USER_DATA) return;
+  const legacy = path.join(app.getPath('appData'), 'electron-notes-app', 'notes');
+  const current = path.join(app.getPath('userData'), 'notes');
+  if (legacy === current) return;
   try {
-    const html = buildPdfHtml(note);
-    await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-    const pdf = await printWindow.webContents.printToPDF({
-      pageSize: 'A4',
-      printBackground: true,
-      margins: { marginType: 'default' },
-    });
-    await fs.writeFile(filePath, pdf);
-    return { canceled: false, filePath };
-  } finally {
-    printWindow.destroy();
+    await fs.access(legacy);
+  } catch {
+    return; // no hay datos antiguos
+  }
+  try {
+    await fs.access(current);
+    return; // ya hay datos nuevos: no tocamos nada
+  } catch {
+    await fs.cp(legacy, current, { recursive: true });
   }
 }
 
-function registerIpcHandlers() {
-  ipcMain.handle('notes:list', () => store.list());
-  ipcMain.handle('notes:search', async (_event, query) => searchNotes(await store.list(), String(query ?? '')));
-  ipcMain.handle('notes:create', () => store.create());
-  ipcMain.handle('notes:save', (_event, id, content) => store.save(id, content));
-  ipcMain.handle('notes:delete', async (_event, id) => {
-    const note = await store.read(id);
-    const { response } = await dialog.showMessageBox(mainWindow, {
-      type: 'warning',
-      buttons: ['Eliminar', 'Cancelar'],
-      defaultId: 1,
-      cancelId: 1,
-      message: `¿Eliminar «${note.title}»?`,
-      detail: 'Esta acción no se puede deshacer.',
-    });
-    if (response !== 0) return false;
-    await store.remove(id);
-    return true;
-  });
-  ipcMain.handle('notes:export-pdf', (_event, id) => exportPdf(id));
+async function seedFirstRun(store) {
+  const { notes, folders } = await store.list();
+  if (notes.length > 0 || folders.length > 0) return;
+  const welcome = await fs.readFile(path.join(__dirname, 'welcome.md'), 'utf8');
+  await store.create('', welcome);
 }
 
 app.whenReady().then(async () => {
-  store = new NotesStore(path.join(app.getPath('userData'), 'notes'));
-  await store.init();
+  context.settings = new SettingsStore(path.join(app.getPath('userData'), 'settings.json'));
+  await context.settings.load();
+  nativeTheme.themeSource = context.settings.get().theme;
 
-  // Primera ejecución: una nota de bienvenida que enseña lo que hace la app.
-  if ((await store.list()).length === 0) {
-    const welcome = await fs.readFile(path.join(__dirname, 'welcome.md'), 'utf8');
-    await store.create(welcome);
+  await migrateLegacyData();
+  context.store = new NotesStore(path.join(app.getPath('userData'), 'notes'));
+  await context.store.init();
+  await seedFirstRun(context.store);
+
+  if (process.platform === 'darwin' && app.dock) {
+    app.dock.setIcon(ICON_PATH);
   }
+  app.setAboutPanelOptions({
+    applicationName: 'Electron Notes',
+    applicationVersion: require('../../package.json').version,
+    copyright: '© 2026 Marcos López Medina · Licencia MIT',
+    website: 'https://github.com/Marrkitu2/Electron-notes-app',
+    iconPath: ICON_PATH,
+  });
 
-  registerIpcHandlers();
-  buildMenu();
+  registerAssetProtocol();
+  registerIpcHandlers(context);
+  buildMenu({ sendToRenderer, openNotesFolder: () => shell.openPath(context.store.directory) });
   createWindow();
 
   app.on('activate', () => {
@@ -172,3 +173,4 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+

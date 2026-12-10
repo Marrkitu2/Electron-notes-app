@@ -1,25 +1,30 @@
 # Bienvenido a Electron Notes
 
-Una app de notas en **Markdown** para escritorio. Escribe a la izquierda y mira el resultado a la derecha.
+Una app de notas en **Markdown** para escritorio. Escribe a la izquierda y mira el resultado a la derecha: los cambios se guardan solos mientras escribes.
 
-## Qué puedes hacer
+## Organiza tus notas en carpetas
 
-- Crear notas con `Ctrl + N` (o `Cmd + N` en macOS)
-- Buscar en todas tus notas con `Ctrl + F`
-- Cambiar entre editor, vista dividida y vista previa con `Ctrl + E`
-- Exportar la nota actual a PDF con `Ctrl + P`
+- Crea una carpeta con el botón de carpeta de arriba o con `Ctrl + Shift + N`
+- Pasa el ratón por encima de una carpeta para crear una nota dentro, renombrarla o eliminarla
+- Arrastra una nota a otra carpeta, o usa el selector de carpeta de la barra de formato
 
-Los cambios se guardan solos mientras escribes.
+## Añade imágenes
 
-## Ejemplos de Markdown
+Pega una captura con `Ctrl + V`, arrastra una imagen al editor o usa el botón de imagen. Se guardan en la carpeta `assets` junto a tus notas y se incluyen al exportar a PDF.
 
-> Las citas se ven así.
+## Atajos útiles
 
 | Atajo | Acción |
 |-------|--------|
 | Ctrl + N | Nueva nota |
-| Ctrl + F | Buscar |
+| Ctrl + F | Buscar en todas las notas |
+| Ctrl + E | Cambiar vista |
+| Ctrl + B / Ctrl + I | Negrita / cursiva |
 | Ctrl + P | Exportar a PDF |
+
+> En macOS usa `Cmd` en lugar de `Ctrl`. Tienes la lista completa en **Ayuda → Atajos de teclado**.
+
+## Ejemplos de Markdown
 
 ```js
 function saludar(nombre) {
@@ -28,4 +33,5 @@ function saludar(nombre) {
 ```
 
 - [x] Instalar la app
+- [ ] Crear mi primera carpeta
 - [ ] Escribir mi primera nota
