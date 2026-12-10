@@ -3,61 +3,181 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:">
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: notes-asset:">
   <title>Electron Notes</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app">
-    <aside class="sidebar">
-      <header class="sidebar__header">
-        <h1 class="brand">Notes</h1>
-        <button id="new-note" class="icon-button" title="Nueva nota (Ctrl+N)" aria-label="Nueva nota">＋</button>
+  <div id="app" class="app">
+    <!-- ============ Barra lateral ============ -->
+    <aside class="sidebar" aria-label="Notas y carpetas">
+      <header class="sidebar__header drag-region">
+        <h1 class="brand"><span class="brand__mark" aria-hidden="true"></span>Notes</h1>
+        <div class="sidebar__actions no-drag">
+          <button id="new-folder" class="icon-button" data-icon="folderPlus" title="Nueva carpeta (Ctrl+Shift+N)" aria-label="Nueva carpeta"></button>
+          <button id="new-note" class="icon-button icon-button--accent" data-icon="plus" title="Nueva nota (Ctrl+N)" aria-label="Nueva nota"></button>
+        </div>
       </header>
+
       <div class="search">
-        <input id="search" type="search" placeholder="Buscar notas…  (Ctrl+F)" autocomplete="off" aria-label="Buscar notas">
+        <span class="search__icon" data-icon="search" aria-hidden="true"></span>
+        <input id="search" type="search" placeholder="Buscar notas" autocomplete="off" aria-label="Buscar notas">
+        <kbd class="search__kbd" id="search-kbd">Ctrl F</kbd>
       </div>
-      <ul id="note-list" class="note-list" aria-label="Lista de notas"></ul>
-      <footer id="note-count" class="sidebar__footer"></footer>
+
+      <nav id="tree" class="tree" aria-label="Lista de notas"></nav>
+
+      <footer class="sidebar__footer">
+        <span id="note-count"></span>
+        <button id="open-settings" class="icon-button icon-button--small" data-icon="settings" title="Ajustes" aria-label="Ajustes"></button>
+      </footer>
     </aside>
 
+    <!-- ============ Zona de trabajo ============ -->
     <main class="workspace">
       <div id="empty-state" class="empty-state" hidden>
-        <p>No hay ninguna nota seleccionada.</p>
-        <button id="empty-new-note" class="button">Crear una nota</button>
+        <div class="empty-state__art" data-icon="note" aria-hidden="true"></div>
+        <h2>Ninguna nota abierta</h2>
+        <p>Crea una nota nueva o elige una de la lista.</p>
+        <button id="empty-new-note" class="button">Nueva nota</button>
       </div>
 
       <section id="editor-area" class="editor-area" hidden>
-        <header class="toolbar">
-          <div class="view-switch" role="group" aria-label="Modo de vista">
-            <button data-view="editor" class="view-switch__btn">Editor</button>
-            <button data-view="split" class="view-switch__btn">Dividida</button>
-            <button data-view="preview" class="view-switch__btn">Vista previa</button>
+        <header class="topbar drag-region">
+          <div class="breadcrumb no-drag">
+            <button id="toggle-sidebar" class="icon-button icon-button--ghost" data-icon="sidebar" title="Mostrar u ocultar barra lateral (Ctrl+\)" aria-label="Mostrar u ocultar barra lateral"></button>
+            <span id="crumb-folder" class="breadcrumb__folder"></span>
+            <span class="breadcrumb__sep" aria-hidden="true">/</span>
+            <span id="crumb-title" class="breadcrumb__title"></span>
+            <span id="save-status" class="save-status" aria-live="polite"></span>
           </div>
-          <span id="save-status" class="save-status" aria-live="polite"></span>
-          <div class="toolbar__actions">
-            <button id="export-pdf" class="button button--ghost" title="Exportar a PDF (Ctrl+P)">Exportar PDF</button>
-            <button id="delete-note" class="button button--danger" title="Eliminar nota">Eliminar</button>
+          <div class="topbar__actions no-drag">
+            <div class="segmented" role="group" aria-label="Modo de vista">
+              <button data-view="editor" class="segmented__btn" title="Solo editor">Editor</button>
+              <button data-view="split" class="segmented__btn" title="Editor y vista previa">Dividida</button>
+              <button data-view="preview" class="segmented__btn" title="Solo vista previa">Lectura</button>
+            </div>
+            <button id="export-pdf" class="icon-button icon-button--ghost" data-icon="download" title="Exportar a PDF (Ctrl+P)" aria-label="Exportar a PDF"></button>
+            <button id="delete-note" class="icon-button icon-button--ghost icon-button--danger" data-icon="trash" title="Eliminar nota" aria-label="Eliminar nota"></button>
           </div>
         </header>
 
+        <div id="format-bar" class="format-bar" role="toolbar" aria-label="Formato">
+          <div class="format-bar__group">
+            <button data-format="bold" data-icon="bold" title="Negrita (Ctrl+B)" aria-label="Negrita"></button>
+            <button data-format="italic" data-icon="italic" title="Cursiva (Ctrl+I)" aria-label="Cursiva"></button>
+            <button data-format="heading" data-icon="heading" title="Título (Ctrl+Alt+1)" aria-label="Título"></button>
+            <span class="format-bar__sep"></span>
+            <button data-format="list" data-icon="list" title="Lista" aria-label="Lista"></button>
+            <button data-format="task" data-icon="checklist" title="Lista de tareas" aria-label="Lista de tareas"></button>
+            <button data-format="quote" data-icon="quote" title="Cita" aria-label="Cita"></button>
+            <span class="format-bar__sep"></span>
+            <button data-format="code" data-icon="code" title="Código (Ctrl+Alt+C)" aria-label="Código"></button>
+            <button data-format="link" data-icon="link" title="Enlace (Ctrl+K)" aria-label="Enlace"></button>
+            <button data-format="table" data-icon="table" title="Tabla" aria-label="Tabla"></button>
+            <button id="insert-image" data-icon="image" title="Insertar imagen (Ctrl+Shift+I)" aria-label="Insertar imagen"></button>
+          </div>
+          <label class="move-select" title="Mover la nota a otra carpeta">
+            <span data-icon="folder" aria-hidden="true"></span>
+            <select id="move-select" aria-label="Carpeta de la nota"></select>
+          </label>
+        </div>
+
         <div id="panes" class="panes" data-view="split">
-          <textarea id="editor" class="editor" spellcheck="true" aria-label="Contenido de la nota"></textarea>
+          <div class="editor-wrap">
+            <textarea id="editor" class="editor" spellcheck="true" aria-label="Contenido de la nota"
+                      placeholder="Empieza a escribir en Markdown…"></textarea>
+            <div id="drop-hint" class="drop-hint" hidden>Suelta la imagen para añadirla a la nota</div>
+          </div>
           <article id="preview" class="preview markdown-body" aria-label="Vista previa"></article>
         </div>
 
         <footer class="statusbar">
-          <span id="word-count"></span>
+          <span id="stats"></span>
           <span id="updated-at"></span>
         </footer>
       </section>
     </main>
   </div>
 
+  <!-- ============ Diálogos ============ -->
+  <dialog id="prompt-dialog" class="dialog dialog--small">
+    <form method="dialog" id="prompt-form">
+      <h2 id="prompt-title" class="dialog__title"></h2>
+      <input id="prompt-input" class="input" maxlength="60" autocomplete="off" required>
+      <p id="prompt-error" class="dialog__error" role="alert"></p>
+      <div class="dialog__actions">
+        <button type="button" class="button button--ghost" data-close>Cancelar</button>
+        <button type="submit" class="button" id="prompt-submit">Aceptar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" class="dialog">
+    <div class="dialog__header">
+      <h2 class="dialog__title">Ajustes</h2>
+      <button type="button" class="icon-button icon-button--ghost" data-icon="close" data-close aria-label="Cerrar"></button>
+    </div>
+
+    <section class="setting">
+      <div class="setting__label">Tema<small>Sigue al sistema o fija uno</small></div>
+      <div class="segmented" id="theme-options" role="radiogroup" aria-label="Tema">
+        <button data-theme="system" class="segmented__btn">Sistema</button>
+        <button data-theme="light" class="segmented__btn">Claro</button>
+        <button data-theme="dark" class="segmented__btn">Oscuro</button>
+      </div>
+    </section>
+
+    <section class="setting">
+      <div class="setting__label">Color de acento<small>Botones, enlaces y selección</small></div>
+      <div class="swatches" id="accent-options" role="radiogroup" aria-label="Color de acento"></div>
+    </section>
+
+    <section class="setting">
+      <div class="setting__label">Tamaño de letra del editor<small id="font-size-value"></small></div>
+      <input type="range" id="font-size" min="12" max="22" step="1" aria-label="Tamaño de letra del editor">
+    </section>
+
+    <section class="setting">
+      <div class="setting__label">Tipo de letra del editor<small>Monoespaciada o normal</small></div>
+      <div class="segmented" id="font-options" role="radiogroup" aria-label="Tipo de letra">
+        <button data-font="mono" class="segmented__btn">Mono</button>
+        <button data-font="sans" class="segmented__btn">Sans</button>
+      </div>
+    </section>
+
+    <section class="setting">
+      <div class="setting__label">Corrector ortográfico<small>Subraya las palabras mal escritas</small></div>
+      <label class="switch"><input type="checkbox" id="spellcheck"><span></span></label>
+    </section>
+
+    <section class="setting setting--column">
+      <div class="setting__label">Carpeta de notas<small>Tus notas son ficheros .md normales y las imágenes están en «assets»</small></div>
+      <div class="path-row">
+        <code id="notes-path" class="path"></code>
+        <button type="button" id="open-notes-folder" class="button button--ghost">Abrir</button>
+      </div>
+    </section>
+
+    <p class="dialog__footer" id="about-line"></p>
+  </dialog>
+
+  <dialog id="shortcuts-dialog" class="dialog">
+    <div class="dialog__header">
+      <h2 class="dialog__title">Atajos de teclado</h2>
+      <button type="button" class="icon-button icon-button--ghost" data-icon="close" data-close aria-label="Cerrar"></button>
+    </div>
+    <table class="shortcuts" id="shortcuts-table"></table>
+  </dialog>
+
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="../../node_modules/marked/lib/marked.umd.js"></script>
   <script src="../../node_modules/dompurify/dist/purify.min.js"></script>
-  <script src="app.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/markdown.js"></script>
+  <script src="js/editor-tools.js"></script>
+  <script src="js/dialogs.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
