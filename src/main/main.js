@@ -10,7 +10,7 @@ const { registerIpcHandlers } = require('./ipc-handlers');
 const { buildMenu } = require('./menu');
 
 const ASSET_SCHEME = 'notes-asset';
-const ICON_PATH = path.join(__dirname, '..', '..', 'build', 'icon.png');
+const ICON_PATH = path.join(__dirname, '..', 'assets', 'icon.png');
 
 // Permite arrancar con una carpeta de datos distinta (útil para pruebas y demos).
 if (process.env.NOTES_USER_DATA) {

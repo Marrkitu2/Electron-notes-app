@@ -1,13 +1,16 @@
 {
   "name": "electron-notes-app",
   "version": "1.1.0",
-  "description": "Aplicación de escritorio de notas en Markdown con buscador y exportación a PDF, construida con Electron.",
+  "description": "Aplicación de escritorio de notas en Markdown con carpetas, imágenes, buscador, temas y exportación a PDF.",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "dist": "electron-builder",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
   },
   "keywords": [
     "electron",
@@ -15,7 +18,10 @@
     "notes",
     "desktop"
   ],
-  "author": "Marcos López Medina",
+  "author": {
+    "name": "Marcos López Medina",
+    "url": "https://github.com/Marrkitu2"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -35,19 +41,65 @@
   "build": {
     "appId": "com.marrkitu2.electronnotes",
     "productName": "Electron Notes",
+    "copyright": "© 2026 Marcos López Medina",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
     "files": [
       "src/**/*",
-      "node_modules/**/*",
       "package.json"
     ],
-    "win": {
-      "target": "nsis"
-    },
+    "artifactName": "Electron-Notes-${version}-${os}-${arch}.${ext}",
     "mac": {
-      "target": "dmg"
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "title": "Electron Notes ${version}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Electron Notes",
+      "artifactName": "Electron-Notes-${version}-Setup.${ext}"
     },
     "linux": {
-      "target": "AppImage"
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Office",
+      "maintainer": "Marcos López Medina"
     }
-  }
+  },
+  "productName": "Electron Notes",
+  "homepage": "https://github.com/Marrkitu2/Electron-notes-app"
 }
