@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:">
+  <title>Electron Notes</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <header class="sidebar__header">
+        <h1 class="brand">Notes</h1>
+        <button id="new-note" class="icon-button" title="Nueva nota (Ctrl+N)" aria-label="Nueva nota">＋</button>
+      </header>
+      <div class="search">
+        <input id="search" type="search" placeholder="Buscar notas…  (Ctrl+F)" autocomplete="off" aria-label="Buscar notas">
+      </div>
+      <ul id="note-list" class="note-list" aria-label="Lista de notas"></ul>
+      <footer id="note-count" class="sidebar__footer"></footer>
+    </aside>
+
+    <main class="workspace">
+      <div id="empty-state" class="empty-state" hidden>
+        <p>No hay ninguna nota seleccionada.</p>
+        <button id="empty-new-note" class="button">Crear una nota</button>
+      </div>
+
+      <section id="editor-area" class="editor-area" hidden>
+        <header class="toolbar">
+          <div class="view-switch" role="group" aria-label="Modo de vista">
+            <button data-view="editor" class="view-switch__btn">Editor</button>
+            <button data-view="split" class="view-switch__btn">Dividida</button>
+            <button data-view="preview" class="view-switch__btn">Vista previa</button>
+          </div>
+          <span id="save-status" class="save-status" aria-live="polite"></span>
+          <div class="toolbar__actions">
+            <button id="export-pdf" class="button button--ghost" title="Exportar a PDF (Ctrl+P)">Exportar PDF</button>
+            <button id="delete-note" class="button button--danger" title="Eliminar nota">Eliminar</button>
+          </div>
+        </header>
+
+        <div id="panes" class="panes" data-view="split">
+          <textarea id="editor" class="editor" spellcheck="true" aria-label="Contenido de la nota"></textarea>
+          <article id="preview" class="preview markdown-body" aria-label="Vista previa"></article>
+        </div>
+
+        <footer class="statusbar">
+          <span id="word-count"></span>
+          <span id="updated-at"></span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="../../node_modules/marked/lib/marked.umd.js"></script>
+  <script src="../../node_modules/dompurify/dist/purify.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
