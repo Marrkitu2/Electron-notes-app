@@ -1,12 +1,13 @@
 {
   "name": "electron-notes-app",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Aplicación de escritorio de notas en Markdown con buscador y exportación a PDF, construida con Electron.",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "lint": "eslint ."
   },
   "keywords": [
     "electron",
@@ -25,8 +26,11 @@
     "marked": "^18.4.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "electron": "^45.7.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
   },
   "build": {
     "appId": "com.marrkitu2.electronnotes",
