@@ -1,22 +1,28 @@
 # Electron Notes
 
 [![CI](https://github.com/Marrkitu2/Electron-notes-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Marrkitu2/Electron-notes-app/actions/workflows/ci.yml)
+[![Última versión](https://img.shields.io/github/v/release/Marrkitu2/Electron-notes-app?label=descargar)](https://github.com/Marrkitu2/Electron-notes-app/releases/latest)
+![Windows · macOS · Linux](https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-blue)
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![Licencia MIT](https://img.shields.io/badge/licencia-MIT-green)
 
 Aplicación de escritorio para tomar notas en **Markdown**, organizadas en **carpetas**, con **imágenes**, vista previa en directo, buscador, exportación a **PDF**, tema claro y oscuro y guardado automático. Está hecha con Electron y JavaScript sin frameworks de interfaz, y funciona en Windows, macOS y Linux.
+
+<p align="center"><a href="https://github.com/Marrkitu2/Electron-notes-app/releases/latest"><b>⬇️ Descargar para Windows, macOS o Linux</b></a></p>
 
 ![Electron Notes en tema oscuro](docs/screenshot-dark.png)
 
 ## Índice
 
 1. [Funcionalidades](#funcionalidades)
-2. [Instalación](#instalación)
+2. [Descargar e instalar](#descargar-e-instalar)
 3. [Cómo se usa](#1-cómo-se-usa)
 4. [Cómo funciona por dentro](#2-cómo-funciona-por-dentro)
-5. [Estructura del proyecto](#estructura-del-proyecto)
-6. [Calidad: tests, linter y CI](#calidad-tests-linter-y-ci)
-7. [Tecnologías](#tecnologías)
+5. [Ejecutar y compilar desde el código](#ejecutar-y-compilar-desde-el-código)
+6. [Cómo se publica una versión](#cómo-se-publica-una-versión)
+7. [Estructura del proyecto](#estructura-del-proyecto)
+8. [Calidad: tests, linter y CI](#calidad-tests-linter-y-ci)
+9. [Tecnologías](#tecnologías)
 
 ## Funcionalidades
 
@@ -36,22 +42,61 @@ Aplicación de escritorio para tomar notas en **Markdown**, organizadas en **car
 |---|---|
 | ![Tema claro](docs/screenshot-light.png) | ![Modo lectura](docs/reading-light.png) |
 
-## Instalación
+## Descargar e instalar
 
-Requisitos: [Node.js](https://nodejs.org/) 20 o superior.
+No hace falta saber programar ni instalar nada más. Ve a la página de la **[última versión](https://github.com/Marrkitu2/Electron-notes-app/releases/latest)** y descarga el archivo de tu sistema:
+
+| Sistema | Archivo que tienes que descargar |
+|---|---|
+| **Windows 10 / 11** (64 bits) | `Electron-Notes-X.Y.Z-Setup.exe` |
+| **macOS** con chip Apple (M1, M2, M3, M4…) | `Electron-Notes-X.Y.Z-mac-arm64.dmg` |
+| **macOS** con procesador Intel | `Electron-Notes-X.Y.Z-mac-x64.dmg` |
+| **Linux** (64 bits) | `Electron-Notes-X.Y.Z-linux-x86_64.AppImage` |
+
+> ¿No sabes qué Mac tienes? Menú  → **Acerca de este Mac**. Si en «Chip» pone *Apple M…*, descarga la versión `arm64`. Si pone *Intel*, la `x64`.
+
+### Windows
+
+1. Abre `Electron-Notes-X.Y.Z-Setup.exe`.
+2. Es posible que Windows muestre **«Windows protegió su PC»**. Pulsa **Más información → Ejecutar de todas formas** (ver [por qué](#por-qué-avisa-el-sistema-al-abrirla)).
+3. Elige la carpeta de instalación y termina el asistente. Se crean accesos directos en el escritorio y en el menú Inicio.
+
+Para desinstalarla: **Configuración → Aplicaciones → Electron Notes → Desinstalar**. Tus notas no se borran.
+
+### macOS
+
+1. Abre el `.dmg` y arrastra **Electron Notes** a la carpeta **Aplicaciones**.
+2. Abre la app desde Aplicaciones. La primera vez, macOS avisa de que no puede verificar al desarrollador. Cierra el aviso, ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el mensaje sobre *Electron Notes* y pulsa **Abrir igualmente** (ver [por qué](#por-qué-avisa-el-sistema-al-abrirla)).
+3. A partir de ahí se abre normalmente.
+
+<details>
+<summary>Si macOS dice que la app «está dañada»</summary>
+
+Ocurre a veces con apps descargadas que no están firmadas por Apple. Abre la Terminal y ejecuta:
 
 ```bash
-git clone https://github.com/Marrkitu2/Electron-notes-app.git
-cd Electron-notes-app
-npm install
-npm start
+xattr -dr com.apple.quarantine "/Applications/Electron Notes.app"
 ```
 
-Para generar un instalador para tu sistema operativo (`.dmg`, `.exe` o `.AppImage`) en la carpeta `dist/`:
+Este comando solo quita la marca de «descargado de Internet» que pone macOS. Después, la app se abre con normalidad.
+</details>
+
+### Linux
 
 ```bash
-npm run dist
+chmod +x Electron-Notes-*.AppImage
+./Electron-Notes-*.AppImage
 ```
+
+### ¿Por qué avisa el sistema al abrirla?
+
+Windows y macOS confían directamente en las apps **firmadas con un certificado de desarrollador**. Ese certificado es de pago: 99 $ al año en Apple y otro tanto para Windows. Electron Notes es un proyecto personal y de código abierto, así que sus instaladores no están firmados y el sistema pide confirmación la primera vez. La app no envía datos a ningún sitio.
+
+Si quieres comprobarlo:
+
+- Los instaladores **se compilan automáticamente en los servidores de GitHub** a partir de este código (ver [Cómo se publica una versión](#cómo-se-publica-una-versión)). Nadie los compila a mano.
+- Cada versión incluye un `SHA256SUMS.txt` con la huella de cada archivo, para que compruebes que lo que has descargado no se ha modificado.
+- También puedes [compilarla tú mismo](#ejecutar-y-compilar-desde-el-código).
 
 ---
 
@@ -122,7 +167,7 @@ También muestra **la ruta de tu carpeta de notas**, con un botón para abrirla.
 
 ### ¿Dónde se guardan las notas?
 
-En la carpeta de datos de la aplicación:
+En la carpeta de datos de la aplicación. Se conserva aunque desinstales o actualices la app:
 
 | Sistema | Carpeta |
 |---|---|
@@ -246,18 +291,62 @@ Para el PDF, las imágenes se leen en el proceso principal y se incrustan como `
 - **`execCommand('insertText')`** en los botones de formato, para que `Ctrl+Z` deshaga también esos cambios.
 - **Sin frameworks en la interfaz.** El objetivo es demostrar que se domina el DOM, los eventos y el estado sin depender de React o Vue.
 
+## Ejecutar y compilar desde el código
+
+Requisitos: [Node.js](https://nodejs.org/) 20 o superior y Git.
+
+```bash
+git clone https://github.com/Marrkitu2/Electron-notes-app.git
+cd Electron-notes-app
+npm install
+npm start          # abre la app en modo desarrollo
+```
+
+Para generar el instalador de tu propio sistema:
+
+```bash
+npm run dist          # instalador para el sistema en el que estás
+npm run dist:mac      # .dmg (solo desde un Mac)
+npm run dist:win      # .exe con instalador NSIS (desde Windows)
+npm run dist:linux    # .AppImage
+```
+
+Los archivos se generan en `dist/`. La configuración de [electron-builder](https://www.electron.build/) está en el campo `build` de `package.json`, y el icono en `build/icon.png`. electron-builder lo convierte a `.icns` para macOS y a `.ico` para Windows.
+
+> **Por qué no se compila todo desde un mismo ordenador:** cada instalador se genera mejor en su propio sistema. El `.dmg` necesita las herramientas de Apple y el `.exe` necesita herramientas de Windows (o Wine). Por eso las versiones oficiales se compilan en GitHub Actions, con una máquina de cada sistema.
+
+## Cómo se publica una versión
+
+Todo está automatizado con GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)):
+
+```mermaid
+flowchart LR
+    T["git tag v1.2.0<br/>git push --tags"] --> W["Release workflow"]
+    W --> WIN["windows-latest<br/>tests + .exe"]
+    W --> MAC["macos-latest<br/>tests + .dmg (arm64 y x64)"]
+    W --> LIN["ubuntu-latest<br/>tests + .AppImage"]
+    WIN & MAC & LIN --> R["GitHub Release<br/>instaladores + SHA256SUMS.txt"]
+```
+
+1. Se sube la versión en `package.json` (`npm version minor`, por ejemplo). Este comando también crea la etiqueta `vX.Y.Z`.
+2. `git push --follow-tags`.
+3. GitHub compila la app en tres máquinas (Windows, macOS y Linux), pasa los tests en cada una y publica una **Release** con los instaladores, las notas de la versión y las sumas SHA-256.
+
+El mismo workflow se puede lanzar a mano desde la pestaña **Actions** (*Run workflow*). En ese caso solo compila y deja los instaladores como artefactos descargables, sin publicar nada. Sirve para probar.
+
 ## Estructura del proyecto
 
 ```
-├── build/                 icono de la app (SVG y PNG) para electron-builder
+├── build/                 icono para los instaladores (SVG y PNG)
 ├── docs/                  capturas del README
 ├── src/
 │   ├── main/              proceso principal (Node.js)
+│   ├── assets/            icono que usa la app en ejecución
 │   ├── preload/           puente seguro entre procesos
 │   └── renderer/          interfaz: index.html, styles.css y js/
 ├── test/                  tests con node:test
 ├── eslint.config.js
-└── .github/workflows/     integración continua
+└── .github/workflows/     ci.yml (lint + tests) y release.yml (instaladores)
 ```
 
 ## Calidad: tests, linter y CI
@@ -269,7 +358,7 @@ npm run lint   # ESLint
 
 Los tests usan el runner nativo de Node (`node:test`) y trabajan sobre una carpeta temporal. Comprueban, entre otras cosas, que no se puede salir de la carpeta de notas, que no se pueden crear carpetas duplicadas, que las rutas de las imágenes se corrigen al mover una nota y que los ajustes no válidos se descartan.
 
-Cada `push` ejecuta el linter y los tests en **GitHub Actions** con Node 20 y 22.
+Cada `push` ejecuta el linter y los tests en **GitHub Actions** con Node 20 y 22. Además, antes de compilar cada instalador, los tests se vuelven a ejecutar en Windows, macOS y Linux.
 
 ## Tecnologías
 
